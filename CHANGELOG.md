@@ -1,3 +1,7 @@
+## 0.1.1
+
+* Added package banner image (`assets/banner.png`) and expanded documentation covering Images, Multi-Page PDFs, and Scanned Documents (IDs, policies, invoices, utility bills, certificates, tax returns, statements, agreements, and medical reports).
+
 ## 0.1.0
 
 * Initial release of `smart_doc_ocr`.

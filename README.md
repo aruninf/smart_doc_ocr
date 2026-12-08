@@ -5,7 +5,9 @@
 [![CI](https://github.com/aruninf/smart_doc_ocr/actions/workflows/ci.yml/badge.svg)](https://github.com/aruninf/smart_doc_ocr/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://opensource.org/licenses/MIT)
 
-A **100% free, offline, on-device Flutter OCR and Smart Document Metadata Extraction** package for mobile apps. Scan **images** and **multi-page PDFs** using **Google ML Kit** and **pdfx**, extract full text with bounded memory usage, and automatically infer structured metadata (**Title**, **Document ID / Policy # / PAN / GSTIN / Aadhaar**, **Document Type**, **Category**, and **Issuer**) before uploading.
+![smart_doc_ocr banner](https://raw.githubusercontent.com/aruninf/smart_doc_ocr/main/assets/banner.png)
+
+A **100% free, offline, on-device Flutter OCR and Smart Document Metadata Extraction** package for mobile apps. Works seamlessly with **Images** (camera/gallery photos), **Multi-Page PDFs**, and **Scanned Documents** (ID cards, insurance policies, invoices, receipts, utility bills, tax returns, certificates, bank statements, rent agreements, medical reports, and more) using **Google ML Kit** and **pdfx** — extracting full text with bounded memory usage and automatically inferring structured metadata (**Title**, **Document ID / Policy # / PAN / GSTIN / Aadhaar**, **Document Type**, **Category**, and **Issuer**) before uploading.
 
 ---
 
