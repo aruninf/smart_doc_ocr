@@ -150,6 +150,22 @@ final metadata = OcrMetadataExtractor.extract(
 
 ---
 
+## Limits & Constraints
+
+| Area | Limit / Behavior | Notes |
+| --- | --- | --- |
+| **Supported Platforms** | **Android** (`minSdk >= 21`), **iOS** (`15.0+`) | Web and desktop are not supported by `google_mlkit_text_recognition`. |
+| **Supported Formats** | `.jpg`, `.jpeg`, `.png`, `.webp`, `.bmp`, `.heic`, `.heif`, `.pdf` | Other formats (`.docx`, `.txt`, etc.) return an empty string and are skipped by `OcrQueueService`. |
+| **PDF Render Resolution** | Default max `1600 px` (`1000 px` for page-1 thumbnail) | Configurable via `maxRenderDimension`; preserves aspect ratio to prevent native OOM on high-DPI PDFs. |
+| **PDF Page Count** | **No hard page limit** | Pages render sequentially one-by-one with immediate temp PNG cleanup; cancellable via `isCancelled`. |
+| **Title Inference** | Inspects first `5` non-empty lines (`4–60` chars) | Falls back to `Issuer + DocType`, `DocType`, or cleaned filename. |
+| **Document ID Matching** | `4–25` alphanumeric chars (must include a digit) | Supports labeled IDs (Policy, Invoice, Claim, etc.), Indian PAN, GSTIN, and grouped 12-digit Aadhaar. |
+| **Issuer Label Length** | `2–50` chars after `Issuer:` / `Issued by:` | Also matches built-in and `customIssuers` lists. |
+| **Execution Isolate** | **Root Dart isolate only** | ML Kit and `pdfx` platform channels cannot run inside spawned background isolates. |
+| **OCR Script** | Defaults to `TextRecognitionScript.latin` | Configurable via `script:` (non-Latin scripts require their corresponding iOS ML Kit resource bundle). |
+
+---
+
 ## Contributing
 
 Contributions, issues, and feature requests are welcome!

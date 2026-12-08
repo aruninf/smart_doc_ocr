@@ -1,3 +1,7 @@
+## 0.1.2
+
+* Documented exact package limits and constraints (supported platforms, file formats, bounded PDF render dimensions, metadata extraction bounds, and isolate requirements) in `README.md`.
+
 ## 0.1.1
 
 * Added package banner image (`assets/banner.png`) and expanded documentation covering Images, Multi-Page PDFs, and Scanned Documents (IDs, policies, invoices, utility bills, certificates, tax returns, statements, agreements, and medical reports).
