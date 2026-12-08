@@ -1,0 +1,15 @@
+name: smart_doc_ocr_example
+description: Example Flutter app demonstrating smart_doc_ocr.
+publish_to: 'none'
+
+environment:
+  sdk: ">=3.5.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  smart_doc_ocr:
+    path: ../
+
+dev_dependencies:
+  flutter_lints: ^5.0.0

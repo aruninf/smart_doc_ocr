@@ -1,0 +1,35 @@
+name: smart_doc_ocr
+description: >-
+  100% offline, on-device Flutter OCR and smart document metadata extraction
+  for images and multi-page PDFs using Google ML Kit and pdfx.
+version: 0.1.0
+homepage: https://github.com/aruninf/smart_doc_ocr
+repository: https://github.com/aruninf/smart_doc_ocr
+issue_tracker: https://github.com/aruninf/smart_doc_ocr/issues
+
+topics:
+  - ocr
+  - pdf
+  - mlkit
+  - document-scanner
+  - metadata
+
+platforms:
+  android:
+  ios:
+
+environment:
+  sdk: ">=3.5.0 <4.0.0"
+  flutter: ">=3.24.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  google_mlkit_text_recognition: ^1.0.3
+  path_provider: ^2.1.5
+  pdfx: ^2.11.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
