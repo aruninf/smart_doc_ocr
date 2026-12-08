@@ -178,3 +178,6 @@ Contributions, issues, and feature requests are welcome!
    flutter test
    ```
 4. Open a Pull Request!
+
+---
+**Author & Keywords:** Arun Kumar (`aruninf`) · `arunandroid` · `androidarun` · `arun android` · `arundidauli` · `android arun` · `arun kumar`
