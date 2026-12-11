@@ -50,7 +50,7 @@ Add `smart_doc_ocr` to your `pubspec.yaml`:
 
 ```yaml
 dependencies:
-  smart_doc_ocr: ^0.1.0
+  smart_doc_ocr: ^0.2.0
 ```
 
 Then run:
@@ -156,7 +156,7 @@ final metadata = OcrMetadataExtractor.extract(
 | --- | --- | --- |
 | **Supported Platforms** | **Android** (`minSdk >= 21`), **iOS** (`15.0+`) | Web and desktop are not supported by `google_mlkit_text_recognition`. |
 | **Supported Formats** | `.jpg`, `.jpeg`, `.png`, `.webp`, `.bmp`, `.heic`, `.heif`, `.pdf` | Other formats (`.docx`, `.txt`, etc.) return an empty string and are skipped by `OcrQueueService`. |
-| **PDF Render Resolution** | Default max `1600 px` (`1000 px` for page-1 thumbnail) | Configurable via `maxRenderDimension`; preserves aspect ratio to prevent native OOM on high-DPI PDFs. |
+| **PDF Render Resolution** | Default max `2048 px` (`1000 px` for page-1 thumbnail) | Configurable via `maxRenderDimension`; upscales small PDFs (`>= 1200 px`) and caps large ones to prevent native OOM. |
 | **PDF Page Count** | **No hard page limit** | Pages render sequentially one-by-one with immediate temp PNG cleanup; cancellable via `isCancelled`. |
 | **Title Inference** | Inspects first `5` non-empty lines (`4–60` chars) | Falls back to `Issuer + DocType`, `DocType`, or cleaned filename. |
 | **Document ID Matching** | `4–25` alphanumeric chars (must include a digit) | Supports labeled IDs (Policy, Invoice, Claim, etc.), Indian PAN, GSTIN, and grouped 12-digit Aadhaar. |

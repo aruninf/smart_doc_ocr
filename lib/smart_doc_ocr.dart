@@ -1,5 +1,4 @@
 import 'dart:io';
-import 'dart:typed_data';
 import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart';
 
 import 'src/metadata_extractor.dart';
@@ -24,7 +23,7 @@ class SmartDocOcr {
   /// Scans an image or PDF [file] on-device and returns an [OcrResult]
   /// containing full extracted text and inferred [OcrExtractedMetadata].
   ///
-  /// Set [includeThumbnail] to `true` to also render page 1 of a PDF as PNG
+  /// Set [includeThumbnail] to `true` to also capture page 1 of a PDF as PNG
   /// bytes in [OcrResult.thumbnailBytes].
   ///
   /// Pass [customRules], [customCategoryRules], [customIdPatterns], or
@@ -32,7 +31,7 @@ class SmartDocOcr {
   static Future<OcrResult> scan(
     File file, {
     TextRecognitionScript script = TextRecognitionScript.latin,
-    double maxRenderDimension = 1600,
+    double maxRenderDimension = 2048,
     bool includeThumbnail = false,
     OcrProgressCallback? onProgress,
     bool Function()? isCancelled,
@@ -48,22 +47,10 @@ class SmartDocOcr {
     );
 
     try {
-      var pageCount = 0;
-      Uint8List? thumbnailBytes;
-
-      final isPdf = file.path.toLowerCase().endsWith('.pdf');
-      if (isPdf && includeThumbnail) {
-        final preview = await service.renderPdfFirstPage(file);
-        pageCount = preview.pageCount;
-        thumbnailBytes = preview.thumbnailBytes;
-      }
-
-      final text = await service.extractText(
+      final output = await service.extractTextDetailed(
         file,
-        onProgress: (current, total) {
-          pageCount = total;
-          onProgress?.call(current, total);
-        },
+        includeThumbnail: includeThumbnail,
+        onProgress: onProgress,
         isCancelled: isCancelled,
       );
 
@@ -71,7 +58,7 @@ class SmartDocOcr {
           file.uri.pathSegments.isNotEmpty ? file.uri.pathSegments.last : null;
 
       final metadata = OcrMetadataExtractor.extract(
-        text,
+        output.text,
         fallbackFileName: fileName,
         customDocTypeRules: customRules,
         customCategoryRules: customCategoryRules,
@@ -81,11 +68,12 @@ class SmartDocOcr {
 
       stopwatch.stop();
       return OcrResult(
-        text: text,
+        text: output.text,
         metadata: metadata,
         duration: stopwatch.elapsed,
-        thumbnailBytes: thumbnailBytes,
-        pageCount: pageCount,
+        thumbnailBytes: output.thumbnailBytes,
+        pageCount: output.pageCount,
+        error: output.error,
       );
     } finally {
       await service.dispose();

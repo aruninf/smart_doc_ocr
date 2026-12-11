@@ -202,19 +202,19 @@ class OcrMetadataExtractor {
 
   static final List<RegExp> _defaultIdPatterns = [
     RegExp(
-      r'(?:Policy|Claim|Certificate|Invoice|Bill|Account|Reference|Ref|Receipt|Order|Application|Consumer|Registration|Licence|License|Passport|Document|Doc)\s*(?:No\.?|Number|#|ID)\s*[:\-]?\s*([A-Z0-9][A-Z0-9\-\/]{3,24})',
+      r'(?:Policy|Claim|Certificate|Invoice|Bill|Account|Reference|Ref|Receipt|Order|Application|Consumer|Registration|Licence|License|Passport|Document|Doc)\s*(?:No\.?|Number|#|ID)\s*[:\-]?[ \t]*([A-Z0-9][A-Z0-9\-\/\.]{3,24})',
       caseSensitive: false,
     ),
     RegExp(
-      r'\b(?:ID|No\.?)\s*[:\-]\s*([A-Z0-9][A-Z0-9\-\/]{4,24})',
+      r'(?<!Phone\s)(?<!Mobile\s)(?<!Tel\s)(?<!Fax\s)(?<!Page\s)\b(?:ID|No\.?)\s*[:\-][ \t]*([A-Z0-9][A-Z0-9\-\/\.]{3,24})',
       caseSensitive: false,
     ),
     // Indian PAN
     RegExp(r'\b([A-Z]{5}[0-9]{4}[A-Z])\b'),
     // GSTIN
     RegExp(r'\b(\d{2}[A-Z]{5}\d{4}[A-Z][A-Z\d]Z[A-Z\d])\b'),
-    // Aadhaar 12-digit grouped
-    RegExp(r'\b(\d{4}\s\d{4}\s\d{4})\b'),
+    // Aadhaar 12-digit grouped (spaces or hyphens)
+    RegExp(r'\b(\d{4}[ \t\-]+\d{4}[ \t\-]+\d{4})\b'),
   ];
 
   static const List<String> _defaultKnownIssuers = [
@@ -264,12 +264,15 @@ class OcrMetadataExtractor {
     final category = _matchBestCategoryRule(allCategoryRules, lower) ??
         winningDocRule?.category;
 
-    final combinedIdPatterns = <RegExp>[
+    final customPatterns = <RegExp>[
       ...customIdPatterns,
       if (winningDocRule != null) ...winningDocRule.idPatterns,
-      ..._defaultIdPatterns,
     ];
-    final documentId = _extractId(trimmed, combinedIdPatterns);
+    final documentId = _extractId(
+      trimmed,
+      customPatterns: customPatterns,
+      defaultPatterns: _defaultIdPatterns,
+    );
 
     final issuer = _extractIssuer(
       trimmed,
@@ -292,6 +295,17 @@ class OcrMetadataExtractor {
     );
   }
 
+  static bool _containsKeyword(String lowerText, String keyword) {
+    final kw = keyword.trim().toLowerCase();
+    if (kw.isEmpty) return false;
+    final startsWithWord = RegExp(r'^[a-z0-9_]').hasMatch(kw);
+    final endsWithWord = RegExp(r'[a-z0-9_]$').hasMatch(kw);
+    final pattern = '${startsWithWord ? r'\b' : ''}'
+        '${RegExp.escape(kw)}'
+        '${endsWithWord ? r'\b' : ''}';
+    return RegExp(pattern).hasMatch(lowerText);
+  }
+
   static DocTypeRule? _matchBestDocTypeRule(
     List<DocTypeRule> rules,
     String lowerText,
@@ -302,7 +316,7 @@ class OcrMetadataExtractor {
     for (final rule in rules) {
       var score = 0;
       for (final kw in rule.keywords) {
-        if (lowerText.contains(kw.toLowerCase())) {
+        if (_containsKeyword(lowerText, kw)) {
           score++;
         }
       }
@@ -324,7 +338,7 @@ class OcrMetadataExtractor {
     for (final rule in rules) {
       var score = 0;
       for (final kw in rule.keywords) {
-        if (lowerText.contains(kw.toLowerCase())) {
+        if (_containsKeyword(lowerText, kw)) {
           score++;
         }
       }
@@ -336,15 +350,30 @@ class OcrMetadataExtractor {
     return bestLabel;
   }
 
-  static String? _extractId(String text, List<RegExp> patterns) {
-    for (final pattern in patterns) {
-      final match = pattern.firstMatch(text);
-      if (match != null && match.groupCount >= 1) {
-        final candidate = match.group(1)?.trim();
-        if (candidate != null &&
-            candidate.length >= 4 &&
-            RegExp(r'\d').hasMatch(candidate)) {
-          return candidate;
+  static String? _extractId(
+    String text, {
+    required List<RegExp> customPatterns,
+    required List<RegExp> defaultPatterns,
+  }) {
+    for (final pattern in customPatterns) {
+      for (final match in pattern.allMatches(text)) {
+        if (match.groupCount >= 1) {
+          final candidate = match.group(1)?.trim();
+          if (candidate != null && candidate.length >= 2) {
+            return candidate;
+          }
+        }
+      }
+    }
+    for (final pattern in defaultPatterns) {
+      for (final match in pattern.allMatches(text)) {
+        if (match.groupCount >= 1) {
+          final candidate = match.group(1)?.trim();
+          if (candidate != null &&
+              candidate.length >= 4 &&
+              RegExp(r'\d').hasMatch(candidate)) {
+            return candidate;
+          }
         }
       }
     }
@@ -361,12 +390,19 @@ class OcrMetadataExtractor {
     ).firstMatch(text);
     if (labeled != null) {
       final value = labeled.group(1)?.trim();
-      if (value != null && value.length >= 2) return value;
+      if (value != null &&
+          value.length >= 2 &&
+          RegExp(r'\p{L}{2,}', unicode: true).hasMatch(value) &&
+          !RegExp(
+            r'^\d{1,2}[\s/\-](?:\d{1,2}|[a-zA-Z]{3,9})[\s/\-]\d{2,4}$',
+          ).hasMatch(value)) {
+        return value;
+      }
     }
 
     final lower = text.toLowerCase();
     for (final issuer in knownIssuers) {
-      if (lower.contains(issuer.toLowerCase())) {
+      if (_containsKeyword(lower, issuer)) {
         return issuer;
       }
     }
@@ -388,8 +424,12 @@ class OcrMetadataExtractor {
     for (final line in lines.take(5)) {
       if (line.length >= 4 &&
           line.length <= 60 &&
-          RegExp(r'[a-zA-Z]{3,}').hasMatch(line) &&
+          RegExp(r'\p{L}{2,}', unicode: true).hasMatch(line) &&
           !RegExp(r'^\d[\d\s/\-:.,]*$').hasMatch(line) &&
+          !RegExp(
+            r'^(?:page\s+\d+|(?:tel|phone|mobile|fax|date)\s*[:\-]|https?://|www\.)',
+            caseSensitive: false,
+          ).hasMatch(line) &&
           !line.contains('@')) {
         return line;
       }

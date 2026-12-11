@@ -79,6 +79,8 @@ class OcrQueueService<T> {
   final OcrService _ocrService;
   final bool _ownsOcrService;
   final Future<void> Function(OcrQueueResult<T> result) _onCompleted;
+  final void Function(OcrQueueItem<T> item, String reason)? _onFailed;
+  final bool _emitEmptyResults;
   final Queue<OcrQueueItem<T>> _queue = Queue<OcrQueueItem<T>>();
 
   /// Observable status notifier for building live progress indicators.
@@ -93,12 +95,20 @@ class OcrQueueService<T> {
   ///
   /// Provide an existing [ocrService] to share a single ML Kit recognizer, or
   /// omit it to let the queue manage its own [OcrService] lifecycle.
+  ///
+  /// Set [emitEmptyResults] to `true` to invoke [onCompleted] even when a
+  /// document yields no text, or provide [onFailed] to be notified when a job
+  /// produces no text or throws.
   OcrQueueService({
     OcrService? ocrService,
     required Future<void> Function(OcrQueueResult<T> result) onCompleted,
+    void Function(OcrQueueItem<T> item, String reason)? onFailed,
+    bool emitEmptyResults = false,
   })  : _ocrService = ocrService ?? OcrService(),
         _ownsOcrService = ocrService == null,
-        _onCompleted = onCompleted;
+        _onCompleted = onCompleted,
+        _onFailed = onFailed,
+        _emitEmptyResults = emitEmptyResults;
 
   /// Adds an [item] to the background OCR queue.
   ///
@@ -139,22 +149,29 @@ class OcrQueueService<T> {
           pendingCount: _queue.length,
         );
 
-        final extracted = await _ocrService.extractText(
-          job.file,
-          isCancelled: () => _isDisposed,
-          onProgress: (currentPage, totalPages) {
-            if (_isDisposed) return;
-            status.value = OcrQueueStatus(
-              isProcessing: true,
-              activeDocumentTitle: job.title,
-              currentPage: currentPage,
-              totalPages: totalPages,
-              pendingCount: _queue.length,
-            );
-          },
-        );
+        var extracted = '';
+        String? failureReason;
+        try {
+          extracted = await _ocrService.extractText(
+            job.file,
+            isCancelled: () => _isDisposed,
+            onProgress: (currentPage, totalPages) {
+              if (_isDisposed) return;
+              status.value = OcrQueueStatus(
+                isProcessing: true,
+                activeDocumentTitle: job.title,
+                currentPage: currentPage,
+                totalPages: totalPages,
+                pendingCount: _queue.length,
+              );
+            },
+          );
+        } catch (e) {
+          debugPrint('OcrQueueService extractText error: $e');
+          failureReason = e.toString();
+        }
 
-        if (!_isDisposed && extracted.isNotEmpty) {
+        if (!_isDisposed && (extracted.isNotEmpty || _emitEmptyResults)) {
           final metadata = OcrMetadataExtractor.extract(
             extracted,
             fallbackFileName: job.title,
@@ -170,6 +187,8 @@ class OcrQueueService<T> {
           } catch (e) {
             debugPrint('OcrQueueService onCompleted error: $e');
           }
+        } else if (!_isDisposed && extracted.isEmpty) {
+          _onFailed?.call(job, failureReason ?? 'No text extracted');
         }
       }
     } finally {

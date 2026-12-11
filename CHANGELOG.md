@@ -1,3 +1,12 @@
+## 0.2.0
+
+* Added magic-byte file type detection (PDF, JPEG, PNG, WebP, BMP, HEIC/HEIF) and `file://` URI resolution in `OcrService` so extensionless cached files are no longer skipped.
+* Raised default `maxRenderDimension` to `2048` and added minimum render scaling (`1200 px`) for small-point-size PDFs to improve ML Kit legibility.
+* Added `OcrService.extractTextDetailed` and `OcrResult.error` / `OcrResult.hasError` for error visibility, and avoided opening PDFs twice when `includeThumbnail: true`.
+* Guarded `OcrService.dispose()` against in-flight ML Kit calls and wrapped `PdfPage.close()` / `PdfDocument.close()` in `try/catch`.
+* Added `onFailed` and `emitEmptyResults` to `OcrQueueService` with `try/catch` protection so failed/empty jobs do not silently stall or vanish.
+* Fixed `OcrMetadataExtractor` substring false positives (e.g. `lic` in `electricity`), excluded `Phone/Page/Fax No:` from ID matching, added Unicode title support, and switched ID matching to `allMatches`.
+
 ## 0.1.2
 
 * Documented exact package limits and constraints (supported platforms, file formats, bounded PDF render dimensions, metadata extraction bounds, and isolate requirements) in `README.md`.

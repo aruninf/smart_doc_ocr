@@ -33,6 +33,9 @@ class OcrResult {
   /// Page count for PDFs (or `1` for images when non-empty).
   final int pageCount;
 
+  /// Optional error message if scanning failed or the file could not be read.
+  final String? error;
+
   /// Creates an [OcrResult].
   const OcrResult({
     required this.text,
@@ -40,8 +43,12 @@ class OcrResult {
     required this.duration,
     this.thumbnailBytes,
     this.pageCount = 0,
+    this.error,
   });
 
   /// Returns `true` if any non-whitespace OCR text was extracted.
   bool get hasText => text.trim().isNotEmpty;
+
+  /// Returns `true` if an error occurred during scanning.
+  bool get hasError => error != null && error!.isNotEmpty;
 }
